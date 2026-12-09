@@ -12,12 +12,12 @@ Read [`index.md`](index.md). It gives the reading order, the model table with da
 
 ## What is inside
 
-- **Groundwork** — hardware and unified memory; Fedora setup (GPU clock, `iommu=pt`, kernel-module trap)
-- **The stack** — llama-swap on :10080, LiteLLM on :4000, the gufo engine, the llama.cpp flag playbook
-- **Operations** — memory budget and swap, the add-a-new-model runbook
-- **Models** — Qwen3.8-Flash-Next (flagship), Qwen3.8-27B, Muse Glimmer 30B, Tencent Hy3, Colibri GLM-5.2, Qwen3-4B/8B
-- **Topics** — advanced quantization methods, speculative decoding and MTP, the XDNA 2 NPU via Lemonade
-- **Audio** — ASR engine comparison and serving runbook, TTS engine comparison, MiniMax Music 3
+- **Groundwork** — [Hardware and Unified Memory](strix-halo-hardware-and-unified-memory.md); [Fedora Setup](strix-halo-fedora-setup.md) (GPU clock, `iommu=pt`, kernel-module trap)
+- **The stack** — [The Reference Inference Stack](strix-halo-inference-stack.md) (llama-swap on :10080, LiteLLM on :4000); [Gufo Engine](strix-halo-gufo-engine.md); [llama.cpp Flag Playbook](strix-halo-llama-cpp-flag-playbook.md)
+- **Operations** — [Memory Budget and Swap](strix-halo-memory-budget-and-swap.md); [Adding a New Local Model](strix-halo-add-new-model-runbook.md)
+- **Models** — [Qwen3.8-Flash-Next (flagship)](strix-halo-model-flash-next.md); [Qwen3.8-27B](strix-halo-model-qwen38-27b.md); [Muse Glimmer 30B](strix-halo-model-muse-glimmer.md); [Tencent Hy3](strix-halo-model-tencent-hy3.md); [Colibri GLM-5.2](strix-halo-model-colibri-glm52.md); [Qwen3-4B/8B](strix-halo-model-qwen3-4b-8b.md)
+- **Topics** — [Advanced Quantization Methods](strix-halo-advanced-quant-methods.md); [Speculative Decoding and MTP](strix-halo-speculative-decoding-mtp.md); [Lemonade Server and the XDNA 2 NPU](strix-halo-lemonade-npu.md)
+- **Audio** — [ASR Engines](strix-halo-asr-engines.md) and [Serving ASR](strix-halo-asr-service-runbook.md); [TTS Engines](strix-halo-tts-engines.md); [MiniMax Music 3](strix-halo-music-minimax.md)
 
 Image generation is intentionally absent: it was measured only under a setup this machine does not have.
 
