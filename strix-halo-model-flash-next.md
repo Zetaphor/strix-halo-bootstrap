@@ -3,7 +3,7 @@ type: Entity
 title: Qwen3.8-Flash-Next on 128 GB Strix Halo
 description: The flagship model of this setup — a 125B MoE with a 51B n-gram table that cannot fit in RAM the normal way, served by Gufo with a llama.cpp fallback route.
 tags: [qwen, flash-next, moe, models, strix-halo]
-generated: { by: dsh/qwen3.8-flash-next, at: 2026-12-09T02:20:00Z }
+generated: { by: dsh/0.2.1-rc.5, at: 2026-12-09T16:35:00Z }
 stale_after: 2027-03-08
 created: 2026-12-08
 ---
@@ -47,7 +47,7 @@ The reference machine serves the **huihui-ai abliterated** UD-Q4_K_XL build (<ht
 
 The engine, container flags, and API quirks are documented on the [Gufo Engine page](strix-halo-gufo-engine.md). Configuration summary (2026-12-01 state):
 
-- Image `gufo-runtime:0.38.1`, weights UD-Q4_K_XL + unsloth shared-Q8_0 MTP draft + unsloth `mmproj-BF16.gguf` (gufo rejects third-party mmproj re-exports).
+- Image `gufo-runtime:0.41.0` (the pin moved from `0.38.1` on 2026-12-08, same-day checks green), weights UD-Q4_K_XL + unsloth shared-Q8_0 MTP draft + unsloth `mmproj-BF16.gguf` (gufo rejects third-party mmproj re-exports).
 - `--sessions 2 --context 262144`, adaptive MTP, `--reasoning-effort medium`.
 - Memory envelope: ~95 GiB pinned, ~16.7 GiB host available at load. This configuration **requires** the disk-swapfile layout described in [Memory Budget and Swap](strix-halo-memory-budget-and-swap.md).
 - Performance (measured 2026-12-01 at the current pin): **~60 tok/s warm decode averaged over 8k–70k prompt depth**, cold prefill at 55k ~16 s, cold model load ~29 s. With one session instead of two, aggregate decode pins at ~32 tok/s.

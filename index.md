@@ -3,7 +3,7 @@ type: Summary
 title: Strix Halo Inference Bootstrap — Document Package
 description: A self-contained set of documents for running local LLM, speech, and music inference on an AMD Ryzen AI MAX+ 395 (Strix Halo) 128 GB machine, distilled from a year of measured setup on an equivalent Framework Desktop.
 tags: [strix-halo, bootstrap, index]
-generated: { by: dsh/qwen3.8-flash-next, at: 2026-12-09T03:10:00Z }
+generated: { by: dsh/0.2.1-rc.5, at: 2026-12-09T16:35:00Z }
 created: 2026-12-08
 ---
 
@@ -29,6 +29,7 @@ Then read per interest: the flagship model page, the other model pages, the topi
 | Model | Page | Headline (measured) |
 | --- | --- | --- |
 | Qwen3.8-Flash-Next (125B MoE flagship) | [model page](strix-halo-model-flash-next.md) | ~60 tok/s warm decode at 8k–70k depth on gufo 0.38.1 (2026-12-01); ~26–31 tok/s on real llama.cpp agent traffic (2026-09) |
+| Qwen4-35B-A3B (35B MoE, 3B active) | [model page](strix-halo-model-qwen4-35b-a3b.md) | 101.8 tok/s DFlash2 decode offline; 9 sessions × 15 tok/s at 262K context served together (2026-12-08, gufo 0.41.0); Q6_K does not load |
 | Qwen3.8-27B (dense) | [model page](strix-halo-model-qwen38-27b.md) | 9.6 tok/s base, 18 tok/s with MTP depth 2 (2026-08-15) |
 | Muse Glimmer 30B | [model page](strix-halo-model-muse-glimmer.md) | ~8.2 tok/s on Vulkan RADV (2026-08-15); no MTP support |
 | Tencent Hy3 (Hunyuan 1M, ~100 GB IQ2_M) | [model page](strix-halo-model-tencent-hy3.md) | 10.2–10.5 tok/s baseline; MTP does not fit in 128 GB (2026-07-17) |

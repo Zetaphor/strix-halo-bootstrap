@@ -3,7 +3,7 @@ type: Entity
 title: Gufo Inference Engine on Strix Halo
 description: The vertical Strix Halo engine that serves the flagship model on the reference machine — what it is, the exact podman contract that makes it run, and its API quirks.
 tags: [gufo, inference-engine, strix-halo, podman, rocm]
-generated: { by: dsh/qwen3.8-flash-next, at: 2026-12-09T02:20:00Z }
+generated: { by: dsh/0.2.1-rc.5, at: 2026-12-09T16:35:00Z }
 stale_after: 2027-03-08
 created: 2026-12-08
 ---
@@ -12,7 +12,7 @@ created: 2026-12-08
 
 **Gufo** (<https://github.com/gufo-org/gufo>) is a local inference engine built specifically for AMD Strix Halo (`gfx1151`). It is not a llama.cpp derivative: a single executable with compiled-in kernels, chat templates, and tokenizers, on a HIP backend pinned to ROCm 7.2.3. It borrows scheduling ideas from vLLM and treats concurrent requests, cancellation, and prompt caching as first-class workloads.
 
-On the reference machine it has served the flagship [Qwen3.8-Flash-Next](strix-halo-model-flash-next.md) as the default backend since 2026-09-25, because the first A/B (2026-09-24) measured **2.4–3.7× faster cold prefill** than the best llama.cpp route at 8k–70k context, with comparable warm decode and a ~30 s load. As of 2026-12-01 the production pin is `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.38.1`, and warm decode at production depth sits at **~60 tok/s** — the fastest numbers measured on this hardware.
+On the reference machine it has served the flagship [Qwen3.8-Flash-Next](strix-halo-model-flash-next.md) as the default backend since 2026-09-25, because the first A/B (2026-09-24) measured **2.4–3.7× faster cold prefill** than the best llama.cpp route at 8k–70k context, with comparable warm decode and a ~30 s load. As of 2026-12-08 the production pin is `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0` (accepted the same day, with all functional checks green), and warm decode at production depth sits at **~60 tok/s** — the fastest numbers measured on this hardware. Release 0.41.0 also carries day-0 support for [Qwen4-35B-A3B](strix-halo-model-qwen4-35b-a3b.md), benchmarked on that date.
 
 ## Running it: the container contract
 
@@ -28,7 +28,7 @@ podman run --name gufo-flash-next \
   --ulimit memlock=-1 \
   -p 10090:10090 \
   -v /path/to/models/Qwen3.8-Flash-Next-gufo:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.38.1 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
   gufo serve --host 0.0.0.0 --port 10090 --sessions 2 llm \
     --model /models/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
     --mtp-model /models/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf \
@@ -79,5 +79,6 @@ The reference machine benches every gufo release against the pinned one with a f
 ## Related
 
 - [Qwen3.8-Flash-Next](strix-halo-model-flash-next.md) — the model gufo serves on this machine
+- [Qwen4-35B-A3B](strix-halo-model-qwen4-35b-a3b.md) — the second model on this engine, with the 0.41.0 benchmark and session-capacity ladder
 - [The Reference Inference Stack](strix-halo-inference-stack.md) — how llama-swap and LiteLLM wrap it
 - [Memory Budget and Swap](strix-halo-memory-budget-and-swap.md) — why the freeze happened and how to avoid it
