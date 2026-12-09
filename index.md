@@ -1,0 +1,59 @@
+---
+type: Summary
+title: Strix Halo Inference Bootstrap — Document Package
+description: A self-contained set of documents for running local LLM, speech, and music inference on an AMD Ryzen AI MAX+ 395 (Strix Halo) 128 GB machine, distilled from a year of measured setup on an equivalent Framework Desktop.
+tags: [strix-halo, bootstrap, index]
+generated: { by: dsh/qwen3.8-flash-next, at: 2026-12-09T03:10:00Z }
+created: 2026-12-08
+---
+
+# Strix Halo Inference Bootstrap
+
+This folder is a complete bootstrap for running local LLM inference on a Strix Halo workstation: AMD Ryzen AI MAX+ 395, Radeon 8060S iGPU, 128 GB unified memory, Fedora Linux (for example the OneXPlayer ONEXStation Mini). Every page stands on its own; links between pages stay inside this folder.
+
+The measurements come from an equivalent Framework Desktop with the same APU and 128 GB, compiled through December 2026. Numbers are dated per page: this platform's software moves fast, so treat old numbers as relative guidance and re-measure before deciding.
+
+## Read in this order
+
+1. [Strix Halo Hardware and Unified Memory](strix-halo-hardware-and-unified-memory.md) — the one fact (shared RAM) that explains everything else.
+2. [Fedora Setup for Strix Halo Inference](strix-halo-fedora-setup.md) — the three settings that decide most real-world speed. Do these before downloading models.
+3. [The Reference Inference Stack](strix-halo-inference-stack.md) — the target software architecture: llama.cpp in toolboxes, llama-swap, LiteLLM.
+4. [llama.cpp Flag Playbook](strix-halo-llama-cpp-flag-playbook.md) — the measured flag set for any model, and the exceptions.
+5. [Memory Budget and Swap](strix-halo-memory-budget-and-swap.md) — where the RAM goes and how to avoid the livelock freeze.
+6. [Adding a New Local Model](strix-halo-add-new-model-runbook.md) — the everyday procedure.
+
+Then read per interest: the flagship model page, the other model pages, the topic pages (engine, quantization, speculation, NPU), and the audio pages.
+
+## The models, with headline results
+
+| Model | Page | Headline (measured) |
+| --- | --- | --- |
+| Qwen3.8-Flash-Next (125B MoE flagship) | [model page](strix-halo-model-flash-next.md) | ~60 tok/s warm decode at 8k–70k depth on gufo 0.38.1 (2026-12-01); ~26–31 tok/s on real llama.cpp agent traffic (2026-09) |
+| Qwen3.8-27B (dense) | [model page](strix-halo-model-qwen38-27b.md) | 9.6 tok/s base, 18 tok/s with MTP depth 2 (2026-08-15) |
+| Muse Glimmer 30B | [model page](strix-halo-model-muse-glimmer.md) | ~8.2 tok/s on Vulkan RADV (2026-08-15); no MTP support |
+| Tencent Hy3 (Hunyuan 1M, ~100 GB IQ2_M) | [model page](strix-halo-model-tencent-hy3.md) | 10.2–10.5 tok/s baseline; MTP does not fit in 128 GB (2026-07-17) |
+| Colibri GLM-5.2 (384 GB, disk-streamed) | [model page](strix-halo-model-colibri-glm52.md) | ~0.4 tok/s; prefill takes tens of seconds (2026-07-16) |
+| Qwen3-4B / Qwen3-8B (utility) | [model page](strix-halo-model-qwen3-4b-8b.md) | 9B-class ~15 tok/s solo; most contention-resilient tier (2026-03) |
+
+## Topic pages
+
+- [Gufo Inference Engine](strix-halo-gufo-engine.md) — the Strix-Halo-native engine behind the flagship model: the podman contract, memory model, concurrency, and API quirks.
+- [Advanced Quantization and KV-Cache Methods](strix-halo-advanced-quant-methods.md) — ROCmFP4, TurboQuant, and performance forks: what each buys and what it costs in compatibility.
+- [Speculative Decoding and MTP](strix-halo-speculative-decoding-mtp.md) — when speculation doubles your speed and when it measurably hurts.
+- [Lemonade Server and the XDNA 2 NPU](strix-halo-lemonade-npu.md) — the optional second accelerator and its honest performance envelope.
+
+## Audio pages (speech and music)
+
+Speech models are where this machine quietly shines: the fast routes run on the CPU or NPU and leave the whole GPU budget to the LLMs.
+
+- [ASR Engines — Measured Comparison](strix-halo-asr-engines.md) — five speech-to-text routes ranked, and the speed-versus-accuracy lessons from two reversed decisions.
+- [Serving ASR as an OpenAI-Compatible Service](strix-halo-asr-service-runbook.md) — the FastAPI-plus-LiteLLM pattern for putting a speech model behind a stable route, with diarization.
+- [TTS Engines — Measured Comparison](strix-halo-tts-engines.md) — seven text-to-speech engines benchmarked; the chosen route runs at 20–30× realtime on CPU.
+- [MiniMax Music 3 (Text-to-Music)](strix-halo-music-minimax.md) — a music pipeline on ROCm with CPU offload, served as a warm API.
+
+## Standing warnings (read once, saves hours)
+
+- Keep the GPU clock forced to `high`; a reboot resets it and silently halves your speed.
+- `MemAvailable` is the dashboard gauge; keep its floor above ~2 GB under load, and use a disk swapfile, not zram.
+- Never run two ~90 GB models at once on 128 GB.
+- Benchmark at your own prompt depth; short-prompt headlines have repeatedly failed to transfer.
