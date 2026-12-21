@@ -6,7 +6,7 @@ description: >-
   Crucible v0.51.4 supports eight 262K sessions; the isolated speed test measured
   77.001 tok/s median decode, and the wiki benchmark scored 11.28/12 points.
 tags: [mistral, nemochonk, models, strix-halo, crucible, benchmarks]
-generated: { by: hypha/0.0.0, at: 2026-12-21T23:03:50Z }
+generated: { by: hypha/0.0.0, at: 2026-12-21T23:21:00Z }
 stale_after: 2027-03-22
 sources:
   - id: model-card
@@ -52,48 +52,58 @@ v0.51.4.
 | --- | --- |
 | Model | `mistralai/NemoChonk-Nano-95B-A7B-Preview` at revision `9cd610c3f4de49ebdaed5ca745acee74757713d6` |
 | Parameters | 95B total, about 6.7B active per token |
-| Context | 1M native; production uses 262,144 tokens per session |
-| Current engine | Crucible v0.51.4 at `/home/zetaphor/crucible` |
-| Current weights | Crucible MXFP4 pack with Q4/Q5/Q6 expert tensors; 4.41 bits per weight |
-| Production capacity | 8 streams at 262K context, the engine maximum for NemoChonk |
-| Host | Sigma, AMD Strix Halo, 128 GB unified memory; RTX 4070 idle |
-| Current modalities | Text and image input through Crucible; the earlier GufoChonk run was text-only |
-| Production clients | DSH web, headless DSH, DSH Reactor, Pi Reactor, Hypha, and AIdleShare |
+| Context | 1M native; reference production uses 262,144 tokens per session |
+| Reference engine | Crucible v0.51.4 |
+| Reference weights | Crucible MXFP4 pack with Q4/Q5/Q6 expert tensors; 4.41 bits per weight |
+| Engine capacity | 8 streams at 262K context, the engine maximum for NemoChonk |
+| Reference host | Sigma, AMD Strix Halo, 128 GB unified memory; RTX 4070 idle |
+| Modalities | Text and image input through Crucible; the earlier GufoChonk run was text-only |
+| Reference clients | DSH web, headless DSH, DSH Reactor, Pi Reactor, Hypha, and AIdleShare |
 
 Crucible uses EXL3 and MXFP4 model packs, not ordinary GGUF files. The standard
 GGUF procedure in [Adding a New Local Model](strix-halo-add-new-model-runbook.md)
-does not describe the current production route. The GGUF setup below is the
-historical GufoChonk route.
+does not describe the Crucible route. The GGUF setup below is the historical
+GufoChonk route.
 
-## Current production setup
+## Portable setup
 
-The canonical configuration is `~/llama-swap/llama-swap.config.yaml`. The model
-key is `nemochonk-nano-95b-a7b-preview`, with the short alias
-`nemochonk-nano`. The profile belongs to the `flash-next-singleton` swap group.
-A request for another model in that group unloads NemoChonk before loading the
-other model.
+Use this configuration as a starting point on another 128 GB Strix Halo machine.
+The reference measurements came from sigma. Adjust paths, aliases, client
+settings, and cache sizes to your installation.
 
-The live profile runs this command as of 2026-12-21:
+For a llama-swap deployment, use a model key such as
+`nemochonk-nano-95b-a7b-preview` and a short alias such as `nemochonk-nano`.
+Put the model in a swap-style singleton group. A request for another model in
+that group unloads NemoChonk before loading the other model.
+
+The following is a portable form of the reference command. Adjust the Crucible
+checkout and runtime library paths to your installation. Choose an available
+port, or let llama-swap provide `PORT`.
 
 ```bash
-cd /home/zetaphor/crucible
-PYTHONUNBUFFERED=1 LD_LIBRARY_PATH=/home/zetaphor/.local/share/crucible/rocm-runtime/lib \
-  /home/zetaphor/crucible/build/crucible serve nemochonk \
+cd ~/crucible
+PYTHONUNBUFFERED=1 \
+LD_LIBRARY_PATH="$HOME/.local/share/crucible/rocm-runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  ./build/crucible serve nemochonk \
   --streams 8 --ctx 262144 \
   --conversation-cache-mib 16384 \
-  --state-dir /home/zetaphor/.cache/crucible/states \
+  --state-dir "$HOME/.cache/crucible/states" \
   --state-disk-gib 64 \
   --state-disk-write-gib-per-day 100 \
   --state-disk-max-temp-c 73 \
   --lookup 7 \
   --default-thinking on --min-thinking-tokens 0 --thinking-answer-room auto \
   --model-name nemochonk-nano-95b-a7b-preview \
-  --host 127.0.0.1 --port ${PORT} \
-  --allowed-host 127.0.0.1,localhost,host.docker.internal,192.168.50.240,100.85.92.59,sigma \
+  --host 127.0.0.1 --port "${PORT:-10081}" \
+  --allowed-host 127.0.0.1,localhost,host.docker.internal \
   --no-update-check
 ```
 
-The profile sets these llama-swap fields:
+Add every LAN or Tailscale hostname and address that your clients use to
+`--allowed-host`. The reference profile also lists its private addresses; do
+not copy those addresses to another machine.
+
+A llama-swap profile can use these fields:
 
 ```yaml
 proxy: "http://127.0.0.1:${PORT}"
@@ -101,9 +111,7 @@ checkEndpoint: /health
 useModelName: "nemochonk-nano-95b-a7b-preview"
 aliases:
   - "nemochonk-nano"
-filters:
-  setParams:
-    reasoning_effort: low
+cmdStop: "/bin/sh -c 'kill -TERM ${PID}; i=0; while kill -0 ${PID} 2>/dev/null; do i=$((i+1)); if [ $i -ge 120 ]; then kill -KILL ${PID}; fi; sleep 1; done; exit 0'"
 ```
 
 The `cmdStop` field sends SIGTERM and waits up to 120 seconds before sending
@@ -116,24 +124,25 @@ rejects requests whose Host header is not in `--allowed-host`. llama-swap
 forwards the client Host header, so the profile lists every address that a
 client can use.
 
-LiteLLM exposes two aliases:
+Route the model through LiteLLM using llama-swap on port 10080. The reference
+alias is `local/NemoChonk-Nano`; choose an alias for your own deployment and make
+the LiteLLM `model` value match the llama-swap route.
 
-- `local/NemoChonk-Nano` is the production route through llama-swap on port
-  10080.
-- `local/NemoChonk-Nano-Crucible` remains available for benchmark reruns.
-
-The production router forces `reasoning_effort: low`. This overrides client
-selections, including an explicit request for high effort. The benchmark speed
-test did not use this router filter, and the quality benchmark used medium
-reasoning effort. Those measurements therefore do not describe live low-effort
-traffic exactly.
+The reference router forces `reasoning_effort: low` with a filter. A similar
+filter is optional. It overrides client selections, including an explicit
+request for high effort. Treat it as a policy choice rather than a serving
+requirement. The
+benchmark speed test did not use this router filter, and the quality benchmark
+used medium reasoning effort. Those measurements therefore do not describe
+live low-effort traffic exactly.
 
 ### Cache and memory behavior
 
-The production profile keeps a 16 GiB RAM conversation cache and a 64 GiB SSD
+The reference profile keeps a 16 GiB RAM conversation cache and a 64 GiB SSD
 state tier. The SSD write limit is 100 GiB per day. The spill temperature limit
 is 73 °C. The `auto` thinking answer room preserves room for an answer after a
-long thinking sequence.
+long thinking sequence. Treat these values as starting points and adjust them
+to your memory budget and storage safety requirements.
 
 NemoChonk has recurrent layers. Crucible cannot rewind a session to an arbitrary
 token. It resumes from the longest stored snapshot that matches the next prompt.
@@ -145,7 +154,7 @@ between sessions. The eight-session health report confirms capacity, but it is
 not a measurement of eight simultaneously generating streams. The per-session
 decode rate at eight active streams remains unmeasured.
 
-## Current speed benchmark
+## Reference speed benchmark
 
 The speed harness used one stream, a 40,960-token server context, thinking on,
 and no conversation cache. It ran six 256-token decode cells across two prompt
@@ -191,7 +200,7 @@ Lookup 7 measured +0.46% median decode over the lookup-off control on v0.50.0,
 which is within trial variation. Production keeps lookup 7 for copy and edit
 workloads rather than as a generic speed improvement.
 
-## Wiki quality benchmark
+## Reference wiki quality benchmark
 
 The completed run was
 [`20261218-155109-local-nemochonk-nano-crucible`](https://benchmarks.zetaphor.space/b/llm-wiki-bench/runs/20261218-155109-local-nemochonk-nano-crucible).
@@ -227,7 +236,7 @@ includes prefill and tool waits. The result files lack the `metrics.llm` field
 needed for engine-decode timing, so the report uses the wall-time fallback. Do
 not compare 36.83 tok/s with the isolated test's 77.001 tok/s engine decode.
 
-## Earlier GufoChonk benchmark
+## Reference GufoChonk benchmark
 
 The patched GufoChonk engine loaded a 53.4 GB MXFP4-Q8_0 GGUF trunk and a 1.80
 GB MTP sidecar. It used one session, 131,072 context, MTP depth 3, text-only
@@ -260,44 +269,49 @@ run above.
 
 ## Validation and benchmark reruns
 
-Check the running profile and health endpoint:
+Set the profile name from your llama-swap configuration, then check the running
+profile and health endpoint:
 
 ```bash
+MODEL=nemochonk-nano-95b-a7b-preview
 curl -s http://127.0.0.1:10080/running | jq '.running[] | {model, state}'
-curl -s http://127.0.0.1:10080/upstream/nemochonk-nano-95b-a7b-preview/health
-curl -s http://127.0.0.1:10080/upstream/nemochonk-nano-95b-a7b-preview/v1/crucible/kv-pool | jq .sessions
+curl -s "http://127.0.0.1:10080/upstream/$MODEL/health"
+curl -s "http://127.0.0.1:10080/upstream/$MODEL/v1/crucible/kv-pool" | jq .sessions
 ```
 
-The health endpoint reports `sessions: 8` and `context: 262144`. The KV-pool
-endpoint lists live sessions and spill state.
+The reference health endpoint reports `sessions: 8` and `context: 262144`. On a
+new machine, verify the session count and context that your profile requested.
+The KV-pool endpoint lists live sessions and spill state.
 
 Unload the production profile before starting a separate benchmark server.
 Both servers need most of the 128 GB unified memory.
 
 ```bash
-curl -X POST http://127.0.0.1:10080/api/models/unload/nemochonk-nano-95b-a7b-preview
+curl -X POST "http://127.0.0.1:10080/api/models/unload/$MODEL"
 ```
 
 The isolated speed test uses this server command:
 
 ```bash
-cd /home/zetaphor/crucible
+cd ~/crucible
 ./build/crucible serve nemochonk --streams 1 --ctx 40960 \
   --conversation-cache-mib 0 --default-thinking on --min-thinking-tokens 0 \
   --port 8788 --no-update-check
 ```
 
-Run the saved `bench.py` from the artifact directory. The quality-benchmark
-server instead uses two streams, 262,144 context, a 2 GiB conversation cache,
-and the Docker host-gateway address. Restore the llama-swap profile after the
-benchmark. Do not leave both large servers running together.
+The saved `bench.py` defines the reference speed protocol. Reuse it or an
+equivalent harness, and record the context, reasoning effort, cache, and stream
+count with the results. The reference quality benchmark used two streams,
+262,144 context, a 2 GiB conversation cache, and the Docker host-gateway address.
+Restore the llama-swap profile after the benchmark. Do not leave both large
+servers running together.
 
 To upgrade Crucible, unload the profile first. The updater replaces files in
 place, while the running backend keeps the old binary until llama-swap
 restarts it.
 
 ```bash
-cd /home/zetaphor/crucible
+cd ~/crucible
 ./crucible update --yes
 ./build/crucible --version
 ```
@@ -306,12 +320,15 @@ Then reload the profile and verify the running version through
 `GET /v1/crucible/version`. Check `/health`, the KV pool, and a chat completion
 before returning clients to the route.
 
-## Artifacts
+## Reference-machine artifacts
+
+These paths document the measurements above. They are not required to install
+or run the model on another machine.
 
 - Latest speed test: `~/bench-artifacts/crucible-nemochonk-speed-v0514-20261220/`
   (`results.json`, `results-run1.json`, `bench.py`, and server logs).
 - Earlier speed tests: `~/bench-artifacts/crucible-nemochonk-speed-*/`.
-- Current quality benchmark:
+- Reference quality benchmark:
   `~/bench-artifacts/llm-wiki-bench/20261218-155109-local-nemochonk-nano-crucible/`.
 - GufoChonk speed test:
   `~/bench-artifacts/nemochonk-nano-gufochonk-production-20261217-2212/`.
@@ -319,8 +336,8 @@ before returning clients to the route.
   `~/bench-artifacts/crucible-nemochonk-v0514-20261220/`.
 - Benchmark code and model file: `~/Code/llm-wiki-bench/`, including
   `models/nemochonk-nano-crucible.yaml`.
-- Production engine: `~/crucible` at v0.51.4.
-- Live profile: `~/llama-swap/llama-swap.config.yaml`.
+- Reference engine: `~/crucible` at v0.51.4.
+- Reference live profile: `~/llama-swap/llama-swap.config.yaml`.
 
 ## Related
 
