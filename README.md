@@ -2,7 +2,7 @@
 
 A self-contained document package for running local inference on an AMD Strix Halo workstation — Ryzen AI MAX+ 395, Radeon 8060S iGPU, 128 GB unified memory, Fedora Linux (for example the OneXPlayer ONEXStation Mini).
 
-> **Document package updated 2026-12-21** (America/Chicago), covering measurements and software states compiled through that date. Every benchmark number in the pages carries its own date; this platform's software moves fast, so old numbers are relative guidance, not constants.
+> **Document package updated 2026-12-23** (America/Chicago), covering measurements and software states compiled through that date. Every benchmark number in the pages carries its own date; this platform's software moves fast, so old numbers are relative guidance, not constants.
 
 The content is distilled from a year of measured setup on an equivalent Framework Desktop with the same APU and 128 GB of unified memory. Experiments became recommendations; failures and edge cases became warnings. Nothing personal is needed to use these pages, and every link between pages stays inside this folder — an agent can ingest the whole bundle as-is.
 
@@ -23,5 +23,6 @@ Image generation is intentionally absent: it was measured only under a setup thi
 
 ## Caveats
 
+- **Crucible disk usage:** The paged cache can exceed its configured limit across upgrades. See [issue #344 and the optional cleanup timer](crucible-guard/README.md).
 - Numbers were recorded on a Framework Desktop, not the target device; expect equivalent but not identical results.
 - Software pins mentioned in the pages (engine versions, container tags, driver behavior) age quickly — re-verify before trusting a pin.

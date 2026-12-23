@@ -1,0 +1,10 @@
+[Unit]
+Description=Check home disk space and remove stale Crucible KV cache identities
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/crucible-guard
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10min
+UMask=0077

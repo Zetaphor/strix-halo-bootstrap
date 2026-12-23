@@ -138,8 +138,15 @@ live low-effort traffic exactly.
 
 ### Cache and memory behavior
 
-The reference profile keeps a 16 GiB RAM conversation cache and a 64 GiB SSD
-state tier. The SSD write limit is 100 GiB per day. The spill temperature limit
+**Check disk space after upgrades.** The reference machine accumulated
+113 GiB of paged cache with `--state-disk-gib 64`. The limit applied to
+each identity separately. [Crucible issue #344](https://github.com/jaedync/crucible-strix-halo/issues/344)
+includes the reproduction. The [optional cleanup timer](crucible-guard/README.md)
+protects open identities, including idle sessions. It can remove valid
+inactive caches that a rollback would otherwise reuse.
+
+The reference profile keeps a 16 GiB RAM conversation cache and requests
+a 64 GiB SSD state tier. The SSD write limit is 100 GiB per day. The spill temperature limit
 is 73 °C. The `auto` thinking answer room preserves room for an answer after a
 long thinking sequence. Treat these values as starting points and adjust them
 to your memory budget and storage safety requirements.

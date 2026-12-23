@@ -55,6 +55,7 @@ Speech models are where this machine quietly shines: the fast routes run on the 
 
 ## Standing warnings (read once, saves hours)
 
+- **Crucible can retain a full disk budget per cache identity.** Check combined usage after upgrades. The [temporary guard](crucible-guard/README.md) removes inactive identities and warns below 100 GiB free.
 - Keep the GPU clock forced to `high`; a reboot resets it and silently halves your speed.
 - `MemAvailable` is the dashboard gauge; keep its floor above ~2 GB under load, and use a disk swapfile, not zram.
 - Never run two ~90 GB models at once on 128 GB.
