@@ -4,6 +4,13 @@ Use this optional workaround for [Crucible issue #344](https://github.com/jaedyn
 with the [NemoChonk profile](../strix-halo-model-nemochonk-nano.md#cache-and-memory-behavior).
 It runs outside Crucible and leaves the launch flags unchanged.
 
+**Use this only on Crucible v0.51.4 through v0.56.0.** Crucible v0.57.0 closes
+issue #344. From that release the `--state-disk-gib` cap counts every cache
+identity in the state folder together, and the engine removes the folders of
+other identities on its own before a write that would pass the cap. On v0.57.0
+and later, this timer is not needed. Stop it with the command under [Retire the
+workaround](#retire-the-workaround).
+
 ## Why the disk filled
 
 On December 22, 2026, the reference machine ran out of disk space with

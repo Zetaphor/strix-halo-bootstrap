@@ -3,7 +3,7 @@ type: Summary
 title: Strix Halo Inference Bootstrap — Document Package
 description: A self-contained set of documents for running local LLM, speech, and music inference on an AMD Ryzen AI MAX+ 395 (Strix Halo) 128 GB machine, distilled from a year of measured setup on an equivalent Framework Desktop.
 tags: [strix-halo, bootstrap, index]
-generated: { by: hypha/0.0.0, at: 2026-12-21T23:03:50Z }
+generated: { by: hypha/0.0.0, at: 2026-12-25T23:56:21Z }
 created: 2026-12-08
 ---
 
@@ -29,7 +29,7 @@ Then read per interest: the flagship model page, the other model pages, the topi
 | Model | Page | Headline (measured) |
 | --- | --- | --- |
 | Qwen3.8-Flash-Next (125B MoE flagship) | [model page](strix-halo-model-flash-next.md) | ~60 tok/s warm decode at 8k–70k depth on gufo 0.38.1 (2026-12-01); ~26–31 tok/s on real llama.cpp agent traffic (2026-09) |
-| NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview) | [model page](strix-halo-model-nemochonk-nano.md) | 77.001 tok/s single-stream decode on Crucible v0.51.4; 11.28/12 and 0.92 pass@1 on the wiki benchmark; capacity for 8 sessions at 262K context (2026-12-20/21) |
+| NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview) | [model page](strix-halo-model-nemochonk-nano.md) | 84.259 tok/s single-stream decode and 2,951.894 tok/s 16K prefill on Crucible v0.58.2 with thinking pinned open; 11.28/12 and 0.92 pass@1 on the wiki benchmark; capacity for 8 sessions at 262K context (2026-12-25) |
 | Qwen4-35B-A3B (35B MoE, 3B active) | [model page](strix-halo-model-qwen4-35b-a3b.md) | 101.8 tok/s DFlash2 decode offline; 9 sessions × 15 tok/s at 262K context served together (2026-12-08, gufo 0.41.0); Q6_K does not load |
 | Qwen3.8-27B (dense) | [model page](strix-halo-model-qwen38-27b.md) | 9.6 tok/s base, 18 tok/s with MTP depth 2 (2026-08-15) |
 | Muse Glimmer 30B | [model page](strix-halo-model-muse-glimmer.md) | ~8.2 tok/s on Vulkan RADV (2026-08-15); no MTP support |
@@ -43,6 +43,7 @@ Then read per interest: the flagship model page, the other model pages, the topi
 - [Advanced Quantization and KV-Cache Methods](strix-halo-advanced-quant-methods.md) — ROCmFP4, TurboQuant, and performance forks: what each buys and what it costs in compatibility.
 - [Speculative Decoding and MTP](strix-halo-speculative-decoding-mtp.md) — when speculation doubles your speed and when it measurably hurts.
 - [Lemonade Server and the XDNA 2 NPU](strix-halo-lemonade-npu.md) — the optional second accelerator and its honest performance envelope.
+- [Crucible NemoChonk Speed Harness](crucible-bench/README.md) — the isolated reasoning-on speed protocol and its script.
 
 ## Audio pages (speech and music)
 
@@ -55,7 +56,8 @@ Speech models are where this machine quietly shines: the fast routes run on the 
 
 ## Standing warnings (read once, saves hours)
 
-- **Crucible can retain a full disk budget per cache identity.** Check combined usage after upgrades. The [temporary guard](crucible-guard/README.md) removes inactive identities and warns below 100 GiB free.
+- **Crucible disk budget:** Since v0.57.0 the engine counts the paged cache of every cache identity against one cap and removes stale identity folders itself, so the [cleanup timer](crucible-guard/README.md) is only for v0.56.0 and earlier. The daily write cap is shared across restarts in a ledger file; read `written_today_bytes` and `dropped_write_cap` in the KV pool after a busy day.
+- **Crucible speed numbers need pinned thinking flags:** Since v0.57.0 the release defaults close thinking early and slow decode while thinking is open. The [harness](crucible-bench/README.md) pins `--thinking-answer-room 0 --thinking-loop-guard off` so results stay comparable.
 - Keep the GPU clock forced to `high`; a reboot resets it and silently halves your speed.
 - `MemAvailable` is the dashboard gauge; keep its floor above ~2 GB under load, and use a disk swapfile, not zram.
 - Never run two ~90 GB models at once on 128 GB.
