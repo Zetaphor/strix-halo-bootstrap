@@ -3,7 +3,7 @@ type: Summary
 title: Strix Halo Inference Bootstrap — Document Package
 description: A self-contained set of documents for running local LLM, speech, and music inference on an AMD Ryzen AI MAX+ 395 (Strix Halo) 128 GB machine, distilled from a year of measured setup on an equivalent Framework Desktop.
 tags: [strix-halo, bootstrap, index]
-generated: { by: hypha/0.0.0, at: 2026-12-26T17:12:00Z }
+generated: { by: hypha/0.0.0, at: 2026-12-26T20:10:00Z }
 created: 2026-12-08
 ---
 
@@ -29,7 +29,7 @@ Then read per interest: the flagship model page, the other model pages, the topi
 | Model | Page | Headline (measured) |
 | --- | --- | --- |
 | Qwen3.8-Flash-Next (125B MoE flagship) | [model page](strix-halo-model-flash-next.md) | ~60 tok/s warm decode at 8k–70k depth on gufo 0.38.1 (2026-12-01); ~26–31 tok/s on real llama.cpp agent traffic (2026-09) |
-| NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview) | [model page](strix-halo-model-nemochonk-nano.md) | 84.259 tok/s single-stream decode and 2,951.894 tok/s 16K prefill on Crucible v0.58.2 with thinking pinned open; 11.28/12 and 0.92 pass@1 on the wiki benchmark; capacity for 8 sessions at 262K context (2026-12-25) |
+| NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview) | [model page](strix-halo-model-nemochonk-nano.md) | 86.311 tok/s single-stream decode and 3,262.487 tok/s 16K prefill on Crucible v0.59.0 with thinking pinned open; 11.28/12 and 0.92 pass@1 on the wiki benchmark; capacity for 8 sessions at 262K context (2026-12-26) |
 | Qwen4-35B-A3B (35B MoE, 3B active) | [model page](strix-halo-model-qwen4-35b-a3b.md) | 101.8 tok/s DFlash2 decode offline; 9 sessions × 15 tok/s at 262K context served together (2026-12-08, gufo 0.41.0); Q6_K does not load |
 | Qwen3.8-27B (dense) | [model page](strix-halo-model-qwen38-27b.md) | 9.6 tok/s base, 18 tok/s with MTP depth 2 (2026-08-15) |
 | Muse Glimmer 30B | [model page](strix-halo-model-muse-glimmer.md) | ~8.2 tok/s on Vulkan RADV (2026-08-15); no MTP support |
@@ -57,8 +57,9 @@ Speech models are where this machine quietly shines: the fast routes run on the 
 ## Standing warnings (read once, saves hours)
 
 - **Crucible disk budget:** Since v0.57.0 the engine counts the paged cache of every cache identity against one cap and removes stale identity folders itself, so the [cleanup timer](crucible-guard/README.md) is only for v0.56.0 and earlier. The daily write cap is shared across restarts in a ledger file; read `written_today_bytes` and `dropped_write_cap` in the KV pool after a busy day.
-- **Abliterated NemoChonk is opt-in per request:** Crucible v0.58.2 serves the stock model and an abliterated variant from one process when the profile passes `--ablate` with the pinned sidecar. A caller behind llama-swap adds `"crucible_ablate": true` to the request body; the `-ablit` model id works only on a direct engine connection, because `useModelName` rewrites routed requests. See [NemoChonk Nano](strix-halo-model-nemochonk-nano.md#abliterated-mode-opt-in).
-- **Crucible speed numbers need pinned thinking flags:** Since v0.57.0 the release defaults close thinking early and slow decode while thinking is open. The [harness](crucible-bench/README.md) pins `--thinking-answer-room 0 --thinking-loop-guard off` so results stay comparable.
+- **Abliterated NemoChonk is opt-in per request:** Crucible v0.59.0 serves the stock model and an abliterated variant from one process when the profile passes `--ablate` with the pinned sidecar. A caller behind llama-swap adds `"crucible_ablate": true` to the request body; the `-ablit` model id works only on a direct engine connection, because `useModelName` rewrites routed requests. See [NemoChonk Nano](strix-halo-model-nemochonk-nano.md#abliterated-mode-opt-in).
+- **Crucible speed numbers need pinned thinking flags:** Since v0.57.0 the release defaults close thinking early, and the thinking-loop guard cost about 13% decode on v0.57.0 and 0.10% on v0.59.0. The [harness](crucible-bench/README.md) pins `--thinking-answer-room 0 --thinking-loop-guard off` so results stay comparable across versions.
+- **The Crucible memory claim counts the engine only:** v0.59.0 lowers the engine allocation below 55 GiB, but the raw GTT counter on a machine with a desktop stays above it, because the desktop shares the counter. Subtract the idle desktop baseline before you compare.
 - Keep the GPU clock forced to `high`; a reboot resets it and silently halves your speed.
 - `MemAvailable` is the dashboard gauge; keep its floor above ~2 GB under load, and use a disk swapfile, not zram.
 - Never run two ~90 GB models at once on 128 GB.

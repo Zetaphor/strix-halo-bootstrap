@@ -3,11 +3,11 @@ type: Entity
 title: NemoChonk Nano 95B-A7B on 128 GB Strix Halo
 description: >-
   Production setup and measured benchmarks for NemoChonk Nano on 128 GB Strix
-  Halo. Crucible v0.58.2 supports eight 262K sessions; the isolated speed test
-  with thinking pinned open measured 84.259 tok/s median decode and 2,951.894
+  Halo. Crucible v0.59.0 supports eight 262K sessions; the isolated speed test
+  with thinking pinned open measured 86.311 tok/s median decode and 3,262.487
   tok/s median 16K prefill, and the wiki benchmark scored 11.28/12 points.
 tags: [mistral, nemochonk, models, strix-halo, crucible, benchmarks]
-generated: { by: hypha/0.0.0, at: 2026-12-26T17:10:00Z }
+generated: { by: hypha/0.0.0, at: 2026-12-26T20:10:00Z }
 stale_after: 2027-03-25
 sources:
   - id: model-card
@@ -64,6 +64,36 @@ sources:
   - id: production-abliterated-log
     resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-abliterated-20261226/engine-log-stream.txt
     title: Engine log stream showing the NemoChonk ablation load line
+  - id: crucible-v059
+    resource: https://github.com/jaedync/crucible-strix-halo/releases/tag/v0.59.0
+    title: Crucible v0.59.0 release notes
+  - id: speed-v059
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-speed-v059-20261226/results-pinned-guard-off-run1.json
+    title: Crucible v0.59.0 speed-test run 1
+  - id: speed-v059-run2
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-speed-v059-20261226/results-pinned-guard-off-run2.json
+    title: Crucible v0.59.0 speed-test run 2
+  - id: speed-v059-run3
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-speed-v059-20261226/results-pinned-guard-off-run3.json
+    title: Crucible v0.59.0 speed-test run 3
+  - id: speed-v059-guard-on
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-claims-v059-20261226/results-pinned-guard-on-run1.json
+    title: Crucible v0.59.0 speed-test guard-on run 1
+  - id: speed-v059-guard-on-run2
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-claims-v059-20261226/results-pinned-guard-on-run2.json
+    title: Crucible v0.59.0 speed-test guard-on run 2
+  - id: claims-v059
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-claims-v059-20261226/claims-summary.md
+    title: Crucible v0.59.0 release-claim tests on the reference machine
+  - id: production-v059
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-v059-20261226/version.json
+    title: Crucible v0.59.0 production snapshot after upgrade
+  - id: crucible-pr457
+    resource: https://github.com/jaedync/crucible-strix-halo/pull/457
+    title: Crucible pull request 457, bound the trunk pass memory
+  - id: crucible-pr465
+    resource: https://github.com/jaedync/crucible-strix-halo/pull/465
+    title: Crucible pull request 465, eliminate WMMA bank conflicts and coalesce prefill expand and gather
 created: 2026-12-21
 ---
 
@@ -75,21 +105,22 @@ card](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) gives a
 1M-token context window. Sigma runs it as the production model for DSH, Hypha,
 and AIdleShare.
 
-**Headline (measured on sigma):** Crucible v0.58.2 is configured for **eight
+**Headline (measured on sigma):** Crucible v0.59.0 is configured for **eight
 sessions at 262,144 tokens each**. A separate one-stream speed test with
-thinking pinned open measured **84.259 tok/s combined median decode** and
-**2,951.894 tok/s combined median 16K prefill** across three runs on
-2026-12-25. The 12-task wiki benchmark scored **11.28/12 points** and **0.92
-pass@1 (33/36 trials)** on Crucible v0.47.0. The speed test holds that figure
-only with the pinned flags described under [Reference speed
-benchmark](#reference-speed-benchmark).
+thinking pinned open measured **86.311 tok/s combined median decode** and
+**3,262.487 tok/s combined median 16K prefill** across three runs on
+2026-12-26, and the same test with the release default thinking-loop guard on
+measured **86.399 tok/s decode**. The 12-task wiki benchmark scored
+**11.28/12 points** and **0.92 pass@1 (33/36 trials)** on Crucible v0.47.0. The
+speed test holds that figure only with the pinned flags described under
+[Reference speed benchmark](#reference-speed-benchmark).
 
 | Property | Value |
 | --- | --- |
 | Model | `mistralai/NemoChonk-Nano-95B-A7B-Preview` at revision `9cd610c3f4de49ebdaed5ca745acee74757713d6` |
 | Parameters | 95B total, about 6.7B active per token |
 | Context | 1M native; reference production uses 262,144 tokens per session |
-| Reference engine | Crucible v0.58.2 |
+| Reference engine | Crucible v0.59.0 |
 | Reference weights | Stock Crucible MXFP4 pack with Q4/Q5/Q6 expert tensors; 4.41 bits per weight; the optional `full-k54` trunk sidecar is off |
 | Engine capacity | 8 streams at 262K context, the engine maximum for NemoChonk |
 | Reference host | Sigma, AMD Strix Halo, 128 GB unified memory; RTX 4070 idle |
@@ -155,7 +186,7 @@ The table gives the reason for each flag. The values are starting points.
 | `--default-thinking` | `on` | Enables reasoning for each request |
 | `--min-thinking-tokens` | `0` | Disables the skip that drops thinking for a short request, so every request keeps its reasoning |
 | `--thinking-answer-room` | `auto` | Ends thinking at max(1024, 15% of `max_tokens`) so that a long thought cannot use the whole output cap and return an empty reply. v0.57.0 made `auto` the release default |
-| `--thinking-loop-guard` | release default `on` | Keeps the rescue for a thinking loop. On a long thought the guard costs about 13% decode, and the low-effort router filter below ends thinking after 23 tokens, where a live A/B measured no difference |
+| `--thinking-loop-guard` | release default `on` | Keeps the rescue for a thinking loop. On v0.57.0 a long thought cost about 13% decode, and v0.59.0 screened the GPU argmax instead, which measured 0.10% decode in the isolated test. Keep the release default. The low-effort router filter below ends thinking after 23 tokens, where a live A/B measured no difference |
 | `--model-name` | model key | Crucible rejects a request whose `model` field differs from this value |
 | `--host` | `127.0.0.1` | Loopback only. llama-swap runs on the same machine and proxies to it |
 | `--port` | `${PORT:-10081}` | llama-swap supplies `PORT`. The fallback value serves a standalone run |
@@ -169,7 +200,8 @@ configs keep `stock`. An upstream trunk panel measured the stock pack faster at
 only when a quality test shows a need for it. v0.58.2 also enables a 16,384-row
 prompt pass and the lossless `native_prefill` weights by default in a standard
 build; set `CRUCIBLE_NEMO_TRUNK=native_prefill=off` to turn the weights off,
-and use the `CRUCIBLE_EXACT=1` build only for an exactness test.
+and use the `CRUCIBLE_EXACT=1` build only for an exactness test. v0.59.0 keeps
+those defaults.
 
 ### Abliterated mode (opt-in)
 
@@ -312,6 +344,22 @@ the reserve free while the other workloads run at their limit. Before you start
 another large model, check the free memory: a 27B model at Q6 needs about 22 to
 25 GiB.
 
+v0.59.0 trims the engine allocation by about 5 GiB. The release notes credit
+PR #457 and quote an idle drop from 59,912 to 54,918 MiB with vision off and
+from 63,770 to 58,628 MiB with vision on. On a machine with a desktop, the raw
+GTT counter includes the desktop, which measured 6,820 MiB with no engine
+running here. Subtract that baseline before you compare with the upstream
+figures. The upstream measurement command uses one stream, a 147,456-token
+context, vision off and the `full-k54` trunk; on the reference machine the raw
+counter fell from 66,714 to 61,721 MiB, which is 59,894 to 54,901 MiB for the
+engine alone, a trim of 4,993 MiB. The stock trunk with vision on at 40,960
+context and one stream measured 58,633 MiB for the engine alone, against
+58,628 MiB upstream. The reference production profile, with eight 262K
+sessions, vision on, the ablation sidecar and a 16 GiB cache, measured 67,189
+MiB raw and 60,369 MiB for the engine alone. The raw counter therefore stays
+above 55 GiB while a desktop runs, even though the engine allocation is below
+it.
+
 #### SSD state tier
 
 `--state-dir` enables the SSD tier, and `--state-disk-gib 64` caps it. Since
@@ -374,6 +422,14 @@ token. It resumes from the longest stored snapshot that matches the next prompt.
 A direct API check sent the same 8,096-token prompt twice. The second request
 reported `cached_tokens: 8096` and 0.0021 seconds of prefill.
 
+Warm reuse depends on a non-zero conversation cache. With
+`--conversation-cache-mib 0` every repeated 32K request reported
+`cached_tokens: 0` and a full prefill of about 10.0 seconds. v0.59.0 also
+returns a warm 32K request sooner than v0.58.2: time to first token fell from
+432.2 to 270.6 ms with 276 new tokens, from 491.1 to 316.4 ms with 493 new
+tokens, and from 683.4 to 490.7 ms with 968 new tokens, which is 28% to 37%
+less. The non-prefill overhead was 3.6 to 6.5 ms.
+
 The dynamic KV pool allocates memory on demand and shares identical pages
 between sessions. The eight-session health report confirms capacity, but it is
 not a measurement of eight simultaneously generating streams. The per-session
@@ -416,7 +472,9 @@ version.
 | v0.56.0 | Release defaults | 87.075 | 2,464.85 |
 | v0.57.0 | Answer room 0, guard off | 87.004 | 2,475.26 |
 | v0.57.0 | Answer room 0, guard on, three runs | 75.47 | 2,447.50 |
-| v0.58.2 | Answer room 0, guard off, three runs | **84.259** | **2,951.894** |
+| v0.58.2 | Answer room 0, guard off, three runs | 84.259 | 2,951.894 |
+| v0.59.0 | Answer room 0, guard off, three runs | **86.311** | **3,262.487** |
+| v0.59.0 | Answer room 0, guard on, two runs | 86.399 | 3,255.713 |
 
 Sigma skipped v0.51.1, v0.51.5, v0.52.0, v0.54.0, v0.55.0, v0.58.0 and
 v0.58.1. The v0.50.0 upgrade raised median decode by 4.7% over v0.47.0 and left
@@ -425,7 +483,45 @@ variation; the first v0.51.4 prefill median was an outlier, and the second run
 returned to the earlier range. The v0.53.0 upgrade raised median decode by 12.4%
 over v0.51.6, which the release notes credit to an in-place reorder of the
 routed-expert `W2` weights and a skip for exact zero ReLU-squared activations.
-Later releases through v0.56.0 stayed within about 1%.
+Later releases through v0.56.0 stayed within about 1%. v0.59.0 raised median
+decode by 2.44% and median 16K prefill by 10.52% over v0.58.2.
+
+### v0.59.0 runs and release-claim tests
+
+The three v0.59.0 runs of 2026-12-26 measure run medians of **86.513**,
+**86.056** and **86.221 tok/s decode** and **3,265.580**, **3,175.627** and
+**3,285.406 tok/s 16K prefill**. Across all cells the combined medians are
+**86.311 tok/s decode** over 18 cells and **3,262.487 tok/s prefill** over six
+cells. Against v0.58.2 the changes are **+2.44% decode** and **+10.52%
+prefill**; against the v0.57.0 guard-off run they are **-0.80% decode** and
+**+31.80% prefill**.
+
+Two runs with the release default `--thinking-loop-guard on`, and the answer
+room still pinned to 0, measure 86.411 and 86.394 tok/s decode and 3,259.417
+and 3,250.357 tok/s prefill. Those combine to **86.399 tok/s decode** and
+**3,255.713 tok/s prefill**, so the guard costs 0.10% decode and 0.21% prefill
+on v0.59.0 against 13.3% decode on v0.57.0. The release notes describe a GPU
+argmax screening in the guard and publish per-family scores for other models.
+A bootstrap profile can keep the release default.
+
+The release also makes memory and prefill claims. These are the measured
+results on the reference machine:
+
+- **Engine memory.** PR #457 claims an idle drop from 59,912 to 54,918 MiB with
+  vision off. The reference machine matches that figure for the engine
+  allocation after you subtract the desktop baseline; see [RAM cache
+  size](#ram-cache-size) for the method and the numbers.
+- **Cold prefill.** PR #465 claims 3,136.36, 3,388.70, 3,275.02 and 3,048.24
+  tok/s at 4K, 16K, 32K and 128K on the command with one stream, a 147,456-token
+  context, vision off and the `full-k54` trunk. The same command on the
+  reference machine measured 2,675.34, 3,165.14, 3,162.04 and 2,967.94 tok/s,
+  which is 14.70%, 6.60%, 3.45% and 2.63% lower. Treat the upstream cold-prefill
+  figures as an upper bound and re-measure on your own machine.
+- **Warm prefill.** Warm 32K time to first token fell by 28% to 37% against
+  v0.58.2; see [Session resume](#session-resume).
+- **Not tested.** This page did not measure the claim that a new prompt can
+  start between slow decode rounds, and it did not measure the tool-call,
+  Responses API or shutdown fixes.
 
 ### v0.57.0 and v0.58.2 runs
 
@@ -613,6 +709,8 @@ Then start the profile again. Verify the running version through
 pool, and send a chat completion before returning clients to the route. Check
 `written_today_bytes` and `dropped_write_cap` after the first spill traffic of
 the day; the state folder carries the count of a previous engine installation.
+The v0.59.0 upgrade changes no profile flag, so a profile from v0.57.0 or later
+needs no edit.
 
 ## Reference-machine artifacts
 
@@ -620,21 +718,26 @@ These paths document the measurements above. They are not required to install
 or run the model on another machine.
 
 - Latest speed test:
-  `~/bench-artifacts/crucible-nemochonk-speed-v0582-20261225/`
+  `~/bench-artifacts/crucible-nemochonk-speed-v059-20261226/`
   (`results-pinned-guard-off-run1.json`, `results-pinned-guard-off-run2.json`,
-  `results-pinned-guard-off-run3.json`, `comparison.json`, `server-command.txt`
-  and server logs).
+  `results-pinned-guard-off-run3.json`, `server-command.txt` and server logs).
+- Guard-on runs and release-claim tests:
+  `~/bench-artifacts/crucible-nemochonk-claims-v059-20261226/`
+  (`results-pinned-guard-on-run1.json`, `results-pinned-guard-on-run2.json`,
+  `claims-summary.md`, `cold-prefill.json`, `warm-tail-sweep-v0590.json` and
+  `warm-tail-sweep-v0582.json`).
 - Earlier speed tests: `~/bench-artifacts/crucible-nemochonk-speed-*/`.
 - Reference quality benchmark:
   `~/bench-artifacts/llm-wiki-bench/20261218-155109-local-nemochonk-nano-crucible/`.
 - GufoChonk speed test:
   `~/bench-artifacts/nemochonk-nano-gufochonk-production-20261217-2212/`.
-- Production snapshot:
+- Latest production snapshot: `~/bench-artifacts/crucible-nemochonk-v059-20261226/`.
+- Earlier production snapshot:
   `~/bench-artifacts/crucible-nemochonk-v0582-20261225/`, including
   `kv-pool-after-days-writes.json` and `kv-pages-v1-write-ledger.txt`.
 - Benchmark code and model file: `~/Code/llm-wiki-bench/`, including
   `models/nemochonk-nano-crucible.yaml`.
-- Reference engine: `~/crucible` at v0.58.2.
+- Reference engine: `~/crucible` at v0.59.0.
 - Reference live profile: `~/llama-swap/llama-swap.config.yaml`.
 
 ## Related

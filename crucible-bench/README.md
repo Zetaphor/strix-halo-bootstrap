@@ -27,8 +27,8 @@ cd ~/crucible
 The two pinned flags keep thinking open for the whole decode cell. Since
 v0.57.0 the release defaults close it: `--thinking-answer-room auto` reserves
 room for the answer and ends thinking at the first token of a 256-token cell,
-and `--thinking-loop-guard on` costs about 13% decode while thinking is open.
-Release versions before v0.57.0 have no loop guard flag; omit
+and `--thinking-loop-guard on` cost about 13% decode on v0.57.0 and 0.10% on
+v0.59.0. Release versions before v0.57.0 have no loop guard flag; omit
 `--thinking-loop-guard off` for those versions. A run whose cells close
 thinking early measures a different workload, so do not compare it with this
 protocol.
