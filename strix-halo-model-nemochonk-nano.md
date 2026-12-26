@@ -7,7 +7,7 @@ description: >-
   with thinking pinned open measured 84.259 tok/s median decode and 2,951.894
   tok/s median 16K prefill, and the wiki benchmark scored 11.28/12 points.
 tags: [mistral, nemochonk, models, strix-halo, crucible, benchmarks]
-generated: { by: hypha/0.0.0, at: 2026-12-25T23:56:21Z }
+generated: { by: hypha/0.0.0, at: 2026-12-26T17:10:00Z }
 stale_after: 2027-03-25
 sources:
   - id: model-card
@@ -55,6 +55,15 @@ sources:
   - id: gufochonk-analysis
     resource: file:///home/zetaphor/bench-artifacts/nemochonk-nano-gufochonk-production-20261217-2212/analysis.md
     title: GufoChonk speed-benchmark analysis
+  - id: crucible-abliterated
+    resource: https://github.com/jaedync/crucible-strix-halo/blob/main/docs/ABLITERATED.md
+    title: Crucible abliterated mode documentation
+  - id: nemochonk-uncensored
+    resource: https://huggingface.co/OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored
+    title: NemoChonk Nano abliteration sidecar repository
+  - id: production-abliterated-log
+    resource: file:///home/zetaphor/bench-artifacts/crucible-nemochonk-abliterated-20261226/engine-log-stream.txt
+    title: Engine log stream showing the NemoChonk ablation load line
 created: 2026-12-21
 ---
 
@@ -142,6 +151,7 @@ The table gives the reason for each flag. The values are starting points.
 | `--state-disk-write-gib-per-day` | `100` | SSD wear guard. The release default 300 GiB a day allows about 110 TB a year; 100 GiB a day allows about 36 TB a year |
 | `--state-disk-max-temp-c` | `73` | Pauses disk spill when the drive that holds the state directory reaches 73 °C. v0.51.3 set this limit by default, and v0.51.4 and later default it to 0 (off), so pass the value explicitly |
 | `--lookup` | `7` | Proposes matching tokens from the prompt ahead of MTP for copy and edit work. It is not a universal decode gain |
+| `--ablate` | omitted | Opt-in runtime abliteration sidecar. It adds about 0.048 ms to each decode pass, and the file hash must match the reviewed pin; see [Abliterated mode](#abliterated-mode-opt-in) |
 | `--default-thinking` | `on` | Enables reasoning for each request |
 | `--min-thinking-tokens` | `0` | Disables the skip that drops thinking for a short request, so every request keeps its reasoning |
 | `--thinking-answer-room` | `auto` | Ends thinking at max(1024, 15% of `max_tokens`) so that a long thought cannot use the whole output cap and return an empty reply. v0.57.0 made `auto` the release default |
@@ -160,6 +170,66 @@ only when a quality test shows a need for it. v0.58.2 also enables a 16,384-row
 prompt pass and the lossless `native_prefill` weights by default in a standard
 build; set `CRUCIBLE_NEMO_TRUNK=native_prefill=off` to turn the weights off,
 and use the `CRUCIBLE_EXACT=1` build only for an exactness test.
+
+### Abliterated mode (opt-in)
+
+Abliterated mode serves an uncensored variant of the model from the same
+checkpoint and the same process. A small sidecar file holds one low-rank
+projection for each of a set of residual writers, and the engine subtracts the
+refusal direction of each writer from its output during the forward pass. The
+NemoChonk sidecar covers 28 blocks, which is 50 sublayers, at a maximum rank
+of 3. The checkpoint, the MXFP4 routed experts and the MTP-3 draft head stay
+unchanged, so speculative decoding stays exact. Upstream measured an overhead
+of 0.0479 ms per decode pass and a decode change of -0.36 tok/s with a
+confidence interval that spans zero.
+
+Download the pinned sidecar and check its hash:
+
+```bash
+hf download OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored abliteration_edit.safetensors \
+  --revision ebe02149e9b716be26b00563031bbeed35c69ba2 \
+  --local-dir ~/models/ablation/nemochonk-openuncensored
+sha256sum ~/models/ablation/nemochonk-openuncensored/abliteration_edit.safetensors
+# expect 29b6c8b38d933396b2500a77ba1e0b3b6dd9c976b20017ec9aa3bc589165466b
+```
+
+Add the flag to the serve command in the setup section:
+
+```bash
+  --ablate ~/models/ablation/nemochonk-openuncensored/abliteration_edit.safetensors \
+```
+
+The engine holds a table of reviewed sidecar hashes and stops with exit code 2
+when the file hash is not in that table. After an upgrade, confirm that the
+startup log prints `ablation (nemochonk): 28 blocks (50 sublayers, max_rank=3)`
+and ends with `per request`.
+
+The default `--ablate-mode request` keeps one process for both models. A stock
+request receives no change and keeps its own prefix-cache tenant. A caller
+reaches the abliterated model in one of two ways:
+
+- Through llama-swap, add `"crucible_ablate": true` to the request body.
+  `useModelName` rewrites the model name of every routed request, so the router
+  cannot pass the abliterated model id.
+- On a direct connection to the engine port, address the model
+  `nemochonk-nano-95b-a7b-preview-ablit`. The engine also accepts `-abliterated`
+  as a suffix.
+
+`--ablate-mode all` applies the sidecar to every request in the process. Use
+that mode only when every caller on that server needs the abliterated model.
+
+A second installer, `./crucible setup --model nemochonk --abliterated yes`,
+downloads the pinned sidecar to `~/.local/share/crucible/ablation` and passes
+it to the server and the service. `--abliterated no` turns the mode off again.
+The reference machine runs the engine under llama-swap, so its profile sets the
+flag instead.
+
+The upstream refusal evaluation at low reasoning effort found that the stock
+model refused 18 of 20 harmful prompts and the abliterated model refused none.
+On benign prompts the mean reply length stayed close to stock, at 569 tokens
+against 559. An abliterated model answers requests that the stock model
+refuses. Use it on your own machine only, and add controls before other people
+can reach it. The sidecar carries the Mistral 5 Ecosystem Open-Weight License.
 
 A llama-swap profile can use these fields:
 

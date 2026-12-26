@@ -3,7 +3,7 @@ type: Summary
 title: Strix Halo Inference Bootstrap — Document Package
 description: A self-contained set of documents for running local LLM, speech, and music inference on an AMD Ryzen AI MAX+ 395 (Strix Halo) 128 GB machine, distilled from a year of measured setup on an equivalent Framework Desktop.
 tags: [strix-halo, bootstrap, index]
-generated: { by: hypha/0.0.0, at: 2026-12-25T23:56:21Z }
+generated: { by: hypha/0.0.0, at: 2026-12-26T17:12:00Z }
 created: 2026-12-08
 ---
 
@@ -57,6 +57,7 @@ Speech models are where this machine quietly shines: the fast routes run on the 
 ## Standing warnings (read once, saves hours)
 
 - **Crucible disk budget:** Since v0.57.0 the engine counts the paged cache of every cache identity against one cap and removes stale identity folders itself, so the [cleanup timer](crucible-guard/README.md) is only for v0.56.0 and earlier. The daily write cap is shared across restarts in a ledger file; read `written_today_bytes` and `dropped_write_cap` in the KV pool after a busy day.
+- **Abliterated NemoChonk is opt-in per request:** Crucible v0.58.2 serves the stock model and an abliterated variant from one process when the profile passes `--ablate` with the pinned sidecar. A caller behind llama-swap adds `"crucible_ablate": true` to the request body; the `-ablit` model id works only on a direct engine connection, because `useModelName` rewrites routed requests. See [NemoChonk Nano](strix-halo-model-nemochonk-nano.md#abliterated-mode-opt-in).
 - **Crucible speed numbers need pinned thinking flags:** Since v0.57.0 the release defaults close thinking early and slow decode while thinking is open. The [harness](crucible-bench/README.md) pins `--thinking-answer-room 0 --thinking-loop-guard off` so results stay comparable.
 - Keep the GPU clock forced to `high`; a reboot resets it and silently halves your speed.
 - `MemAvailable` is the dashboard gauge; keep its floor above ~2 GB under load, and use a disk swapfile, not zram.

@@ -2,7 +2,7 @@
 
 A self-contained document package for running local inference on an AMD Strix Halo workstation — Ryzen AI MAX+ 395, Radeon 8060S iGPU, 128 GB unified memory, Fedora Linux (for example the OneXPlayer ONEXStation Mini).
 
-> **Document package updated 2026-12-25** (America/Chicago), covering measurements and software states compiled through that date. Every benchmark number in the pages carries its own date; this platform's software moves fast, so old numbers are relative guidance, not constants.
+> **Document package updated 2026-12-26** (America/Chicago), covering measurements and software states compiled through that date. Every benchmark number in the pages carries its own date; this platform's software moves fast, so old numbers are relative guidance, not constants.
 
 The content is distilled from a year of measured setup on an equivalent Framework Desktop with the same APU and 128 GB of unified memory. Experiments became recommendations; failures and edge cases became warnings. Nothing personal is needed to use these pages, and every link between pages stays inside this folder — an agent can ingest the whole bundle as-is.
 
