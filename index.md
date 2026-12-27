@@ -1,17 +1,17 @@
 ---
 type: Summary
 title: Strix Halo Inference Bootstrap — Document Package
-description: A self-contained set of documents for running local LLM, speech, and music inference on an AMD Ryzen AI MAX+ 395 (Strix Halo) 128 GB machine, distilled from a year of measured setup on an equivalent Framework Desktop.
+description: A self-contained set of documents for running local LLM, speech, and music inference on an AMD Ryzen AI MAX+ 395 (Strix Halo) 128 GB machine, distilled from measured setup on an equivalent Strix Halo workstation.
 tags: [strix-halo, bootstrap, index]
-generated: { by: hypha/0.0.0, at: 2026-12-26T20:10:00Z }
+generated: { by: hypha/0.1, at: 2026-12-27T02:42:17Z }
 created: 2026-12-08
 ---
 
 # Strix Halo Inference Bootstrap
 
-This folder is a complete bootstrap for running local LLM inference on a Strix Halo workstation: AMD Ryzen AI MAX+ 395, Radeon 8060S iGPU, 128 GB unified memory, Fedora Linux (for example the OneXPlayer ONEXStation Mini). Every page stands on its own; links between pages stay inside this folder.
+This folder is a complete bootstrap for running local LLM, speech, and music inference on a Strix Halo workstation: AMD Ryzen AI MAX+ 395, Radeon 8060S iGPU, 128 GB unified memory, Fedora Linux (for example the OneXPlayer ONEXStation Mini). Every page stands on its own; links between pages stay inside this folder.
 
-The measurements come from an equivalent Framework Desktop with the same APU and 128 GB, compiled through December 2026. Numbers are dated per page: this platform's software moves fast, so treat old numbers as relative guidance and re-measure before deciding.
+The measurements come from an equivalent Strix Halo workstation with the same APU and 128 GB, compiled through December 2026. Numbers are dated per page: this platform's software moves fast, so treat old numbers as relative guidance and re-measure before deciding.
 
 ## Read in this order
 
@@ -29,7 +29,7 @@ Then read per interest: the flagship model page, the other model pages, the topi
 | Model | Page | Headline (measured) |
 | --- | --- | --- |
 | Qwen3.8-Flash-Next (125B MoE flagship) | [model page](strix-halo-model-flash-next.md) | ~60 tok/s warm decode at 8k–70k depth on gufo 0.38.1 (2026-12-01); ~26–31 tok/s on real llama.cpp agent traffic (2026-09) |
-| NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview) | [model page](strix-halo-model-nemochonk-nano.md) | 86.311 tok/s single-stream decode and 3,262.487 tok/s 16K prefill on Crucible v0.59.0 with thinking pinned open; 11.28/12 and 0.92 pass@1 on the wiki benchmark; capacity for 8 sessions at 262K context (2026-12-26) |
+| NemoChonk Nano 95B-A7B (Mistral 5 Nano Preview) | [model page](strix-halo-model-nemochonk-nano.md) | 86.311 tok/s single-stream decode and 3,262.487 tok/s 16K prefill on Crucible v0.59.0 with thinking pinned open; 11.28/12 and 0.92 pass@1 on the recorded benchmark; capacity for 8 sessions at 262K context (2026-12-26) |
 | Qwen4-35B-A3B (35B MoE, 3B active) | [model page](strix-halo-model-qwen4-35b-a3b.md) | 101.8 tok/s DFlash2 decode offline; 9 sessions × 15 tok/s at 262K context served together (2026-12-08, gufo 0.41.0); Q6_K does not load |
 | Qwen3.8-27B (dense) | [model page](strix-halo-model-qwen38-27b.md) | 9.6 tok/s base, 18 tok/s with MTP depth 2 (2026-08-15) |
 | Muse Glimmer 30B | [model page](strix-halo-model-muse-glimmer.md) | ~8.2 tok/s on Vulkan RADV (2026-08-15); no MTP support |
@@ -49,7 +49,8 @@ Then read per interest: the flagship model page, the other model pages, the topi
 
 Speech models are where this machine quietly shines: the fast routes run on the CPU or NPU and leave the whole GPU budget to the LLMs.
 
-- [ASR Engines — Measured Comparison](strix-halo-asr-engines.md) — five speech-to-text routes ranked, and the speed-versus-accuracy lessons from two reversed decisions.
+- [ASR Engines — Measured Comparison](strix-halo-asr-engines.md) — six speech-to-text routes ranked, and the speed-versus-accuracy lessons from two reversed decisions.
+- [tinyASR on Strix Halo](strix-halo-tinyasr.md) — native CPU offline and 320 ms streaming benchmarks, with a thread sweep, WER/CER results, and real-time latency (2026-12-26/27; see the page for exact software, flags, and test conditions).
 - [Serving ASR as an OpenAI-Compatible Service](strix-halo-asr-service-runbook.md) — the FastAPI-plus-LiteLLM pattern for putting a speech model behind a stable route, with diarization.
 - [TTS Engines — Measured Comparison](strix-halo-tts-engines.md) — seven text-to-speech engines benchmarked; the chosen route runs at 20–30× realtime on CPU.
 - [MiniMax Music 3 (Text-to-Music)](strix-halo-music-minimax.md) — a music pipeline on ROCm with CPU offload, served as a warm API.
@@ -60,6 +61,7 @@ Speech models are where this machine quietly shines: the fast routes run on the 
 - **Abliterated NemoChonk is opt-in per request:** Crucible v0.59.0 serves the stock model and an abliterated variant from one process when the profile passes `--ablate` with the pinned sidecar. A caller behind llama-swap adds `"crucible_ablate": true` to the request body; the `-ablit` model id works only on a direct engine connection, because `useModelName` rewrites routed requests. See [NemoChonk Nano](strix-halo-model-nemochonk-nano.md#abliterated-mode-opt-in).
 - **Crucible speed numbers need pinned thinking flags:** Since v0.57.0 the release defaults close thinking early, and the thinking-loop guard cost about 13% decode on v0.57.0 and 0.10% on v0.59.0. The [harness](crucible-bench/README.md) pins `--thinking-answer-room 0 --thinking-loop-guard off` so results stay comparable across versions.
 - **The Crucible memory claim counts the engine only:** v0.59.0 lowers the engine allocation below 55 GiB, but the raw GTT counter on a machine with a desktop stays above it, because the desktop shares the counter. Subtract the idle desktop baseline before you compare.
+- **tinyASR timing modes differ:** fast mode measures compute RTF; realtime mode schedules 320 ms chunks and includes delivery in wall RTF. See [tinyASR on Strix Halo](strix-halo-tinyasr.md) for the dated conditions.
 - Keep the GPU clock forced to `high`; a reboot resets it and silently halves your speed.
 - `MemAvailable` is the dashboard gauge; keep its floor above ~2 GB under load, and use a disk swapfile, not zram.
 - Never run two ~90 GB models at once on 128 GB.
